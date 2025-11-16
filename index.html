@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Menu Scanner & Categorizer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tesseract.js for OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid #374151;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #020617;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    header span {
+      font-size: 0.85rem;
+      color: #9ca3af;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1.5rem;
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #1f2937;
+      box-shadow: 0 20px 25px -20px rgba(0,0,0,0.6);
+      margin-bottom: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .subtext {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      margin-bottom: 1rem;
+    }
+
+    .upload-area {
+      border: 1px dashed #4b5563;
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .upload-area:hover {
+      border-color: #60a5fa;
+      background-color: #020617;
+    }
+
+    .upload-area input {
+      display: none;
+    }
+
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #111827;
+    }
+
+    .upload-label span.icon {
+      font-size: 1.1rem;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 0.55rem 1.1rem;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.12s ease, transform 0.05s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(to right, #2563eb, #7c3aed);
+      color: #f9fafb;
+      box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.7);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 30px -16px rgba(37, 99, 235, 0.9);
+    }
+
+    .btn-secondary {
+      background: #111827;
+      color: #e5e7eb;
+      border: 1px solid #4b5563;
+    }
+
+    .btn-secondary:hover {
+      background: #0b1120;
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.8rem;
+      font-size: 0.8rem;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      margin-top: 0.75rem;
+      min-height: 1.1rem;
+    }
+
+    .status strong {
+      color: #e5e7eb;
+    }
+
+    .preview-wrapper {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      margin-top: 1rem;
+    }
+
+    .image-preview {
+      max-width: 260px;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid #1f2937;
+    }
+
+    .image-preview img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .raw-text {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .raw-text textarea {
+      width: 100%;
+      min-height: 180px;
+      background: #020617;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      color: #e5e7eb;
+      font-size: 0.8rem;
+      padding: 0.6rem 0.8rem;
+      resize: vertical;
+      font-family: ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    thead {
+      background: #020617;
+    }
+
+    th, td {
+      padding: 0.55rem 0.6rem;
+      border-bottom: 1px solid #1f2937;
+      text-align: left;
+    }
+
+    th {
+      font-weight: 500;
+      color: #9ca3af;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #020617;
+    }
+
+    td.price {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    select {
+      background: #020617;
+      color: #e5e7eb;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.8rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.2rem;
+    }
+
+    .chip {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      color: #9ca3af;
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-top: 0.75rem;
+    }
+
+    .actions-row-left, .actions-row-right {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      background: #0b1120;
+      color: #a5b4fc;
+      border: 1px solid #1d2435;
+    }
+
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.4rem;
+      }
+      .preview-wrapper {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Menu Scanner</h1>
+      <span>Upload a photo → OCR text → Auto-categorize items</span>
+    </div>
+    <span class="badge">Prototype • Web-only, all local</span>
+  </header>
+
+  <main>
+    <!-- Upload & Controls -->
+    <section class="card">
+      <div class="section-title">1. Upload menu image</div>
+      <div class="subtext">
+        Clear, straight-on shots with good lighting work best. Supported: JPG, PNG, HEIC (if browser supports it).
+      </div>
+
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept="image/*" />
+        <label for="fileInput" class="upload-label">
+          <span class="icon">📷</span>
+          <span>Select menu photo</span>
+        </label>
+        <div class="chips">
+          <span class="chip">Tip: Crop to just the menu for better results</span>
+        </div>
+      </div>
+
+      <div class="actions-row" style="margin-top: 1rem;">
+        <div class="actions-row-left">
+          <button id="scanBtn" class="btn btn-primary" disabled>
+            <span>🔍 Scan menu</span>
+          </button>
+          <button id="parseBtn" class="btn btn-secondary btn-sm" disabled>
+            Re-parse text ➜ items
+          </button>
+        </div>
+        <div class="actions-row-right">
+          <span id="status" class="status"></span>
+        </div>
+      </div>
+
+      <div class="preview-wrapper" id="previewWrapper" style="display:none;">
+        <div class="image-preview">
+          <img id="previewImage" alt="Menu preview" />
+        </div>
+        <div class="raw-text">
+          <div class="subtext" style="margin-bottom: 0.3rem;">Raw OCR text (editable before parsing):</div>
+          <textarea id="rawText"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parsed Items -->
+    <section class="card">
+      <div class="section-title">2. Parsed menu items</div>
+      <div class="subtext">
+        Auto-detected items with prices and guessed categories. You can adjust categories manually and export.
+      </div>
+
+      <div class="actions-row">
+        <div class="actions-row-left">
+          <button id="exportJsonBtn" class="btn btn-secondary btn-sm" disabled>Export JSON</button>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm" disabled>Export CSV</button>
+        </div>
+        <div class="actions-row-right">
+          <span id="summary" class="status"></span>
+        </div>
+      </div>
+
+      <div class="table-wrapper" id="tableWrapper" style="display:none; margin-top: 0.5rem;">
+        <table id="itemsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item name</th>
+              <th>Price</th>
+              <th>Category (editable)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const scanBtn = document.getElementById("scanBtn");
+    const parseBtn = document.getElementById("parseBtn");
+    const statusEl = document.getElementById("status");
+    const previewWrapper = document.getElementById("previewWrapper");
+    const previewImage = document.getElementById("previewImage");
+    const rawTextArea = document.getElementById("rawText");
+    const tableWrapper = document.getElementById("tableWrapper");
+    const itemsTableBody = document.querySelector("#itemsTable tbody");
+    const exportJsonBtn = document.getElementById("exportJsonBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const summaryEl = document.getElementById("summary");
+    const uploadArea = document.getElementById("uploadArea");
+
+    let currentImageFile = null;
+    let currentItems = [];
+
+    const CATEGORY_OPTIONS = [
+      "Appetizers",
+      "Burgers",
+      "Sandwiches & Wraps",
+      "Tacos",
+      "Pizza",
+      "Salads",
+      "Mains",
+      "Sides",
+      "Desserts",
+      "Breakfast",
+      "Kids Menu",
+      "Beverages",
+      "Beer",
+      "Wine",
+      "Cocktails",
+      "Uncategorized"
+    ];
+
+    // --- Helpers ---
+    function setStatus(message, isStrong = false) {
+      if (!message) {
+        statusEl.textContent = "";
+        return;
+      }
+      statusEl.innerHTML = isStrong ? "<strong>" + message + "</strong>" : message;
+    }
+
+    function setSummary(message) {
+      summaryEl.textContent = message || "";
+    }
+
+    function formatPrice(num) {
+      if (isNaN(num)) return "";
+      return "$" + num.toFixed(2);
+    }
+
+    function guessCategory(name) {
+      const text = name.toLowerCase();
+      if (/fries|onion ring|mozzarella stick|wings|nachos|potato skin|calamari|chips & salsa|chips and salsa/.test(text)) {
+        return "Appetizers";
+      }
+      if (/burger|cheeseburger|patty melt/.test(text)) {
+        return "Burgers";
+      }
+      if (/taco|torta|burrito|quesadilla/.test(text)) {
+        return "Tacos";
+      }
+      if (/pizza|margherita|pepperoni/.test(text)) {
+        return "Pizza";
+      }
+      if (/salad|caesar|cobb/.test(text)) {
+        return "Salads";
+      }
+      if (/wrap|sandwich|club|panini|sub\b/.test(text)) {
+        return "Sandwiches & Wraps";
+      }
+      if (/kids|jr\.|little/.test(text)) {
+        return "Kids Menu";
+      }
+      if (/egg|pancake|waffle|french toast|omelet|omelette|bacon & eggs|biscuits and gravy/.test(text)) {
+        return "Breakfast";
+      }
+      if (/fries|mashed potato|coleslaw|slaw|corn|veggies|rice/.test(text)) {
+        return "Sides";
+      }
+      if (/cake|pie|brownie|ice cream|sundae|cheesecake|cookie|tiramisu|pudding/.test(text)) {
+        return "Desserts";
+      }
+      if (/soda|cola|juice|lemonade|iced tea|tea|coffee|latte|mocha|smoothie|milkshake|shake|water/.test(text)) {
+        return "Beverages";
+      }
+      if (/ipa|lager|pilsner|stout|porter|ale|draft|draught|beer/.test(text)) {
+        return "Beer";
+      }
+      if (/merlot|cabernet|pinot|chardonnay|sauvignon|malbec|riesling|zinfandel|wine/.test(text)) {
+        return "Wine";
+      }
+      if (/margarita|martini|old fashioned|mojito|cocktail|negroni|manhattan|cosmopolitan|daiquiri|spritz/.test(text)) {
+        return "Cocktails";
+      }
+      return "Mains";
+    }
+
+    function parseItemsFromText(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const items = [];
+
+      const priceRegex = /(\$?\d+(?:\.\d{1,2})?)\s*$/;
+
+      for (let line of lines) {
+        const match = line.match(priceRegex);
+        if (!match) continue;
+
+        const priceStr = match[1];
+        const rawName = line.replace(priceRegex, "").replace(/\.+\s*$/, "").trim();
+        if (!rawName) continue;
+
+        const numericPrice = parseFloat(priceStr.replace("$", ""));
+        if (isNaN(numericPrice)) continue;
+
+        const category = guessCategory(rawName);
+
+        items.push({
+          name: rawName,
+          price: numericPrice,
+          category
+        });
+      }
+
+      return items;
+    }
+
+    function renderItemsTable(items) {
+      itemsTableBody.innerHTML = "";
+      if (!items.length) {
+        tableWrapper.style.display = "none";
+        setSummary("No items detected yet.");
+        exportJsonBtn.disabled = true;
+        exportCsvBtn.disabled = true;
+        return;
+      }
+
+      items.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+
+        const tdIndex = document.createElement("td");
+        tdIndex.textContent = idx + 1;
+
+        const tdName = document.createElement("td");
+        tdName.textContent = item.name;
+
+        const tdPrice = document.createElement("td");
+        tdPrice.className = "price";
+        tdPrice.textContent = formatPrice(item.price);
+
+        const tdCategory = document.createElement("td");
+        const select = document.createElement("select");
+
+        CATEGORY_OPTIONS.forEach(cat => {
+          const opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          if (cat === item.category) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener("change", () => {
+          item.category = select.value;
+        });
+
+        tdCategory.appendChild(select);
+
+        tr.appendChild(tdIndex);
+        tr.appendChild(tdName);
+        tr.appendChild(tdPrice);
+        tr.appendChild(tdCategory);
+
+        itemsTableBody.appendChild(tr);
+      });
+
+      const categorySet = new Set(items.map(i => i.category));
+      setSummary(`${items.length} items • ${categorySet.size} categories detected`);
+      tableWrapper.style.display = "block";
+      exportJsonBtn.disabled = false;
+      exportCsvBtn.disabled = false;
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJson() {
+      const payload = {
+        generatedAt: new Date().toISOString(),
+        menu: {
+          items: currentItems
+        }
+      };
+      downloadFile("menu_items.json", JSON.stringify(payload, null, 2), "application/json");
+    }
+
+    function exportCsv() {
+      const header = ["name", "price", "category"];
+      const lines = [header.join(",")];
+
+      currentItems.forEach(item => {
+        const name = '"' + (item.name || "").replace(/"/g, '""') + '"';
+        const price = item.price != null ? item.price.toFixed(2) : "";
+        const category = '"' + (item.category || "").replace(/"/g, '""') + '"';
+        lines.push([name, price, category].join(","));
+      });
+
+      const csvContent = lines.join("\n");
+      downloadFile("menu_items.csv", csvContent, "text/csv");
+    }
+
+    // --- Events ---
+
+    uploadArea.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      currentImageFile = file;
+      scanBtn.disabled = false;
+      parseBtn.disabled = true;
+      setStatus("Image loaded. Click “Scan menu” to run OCR.", true);
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        previewImage.src = e.target.result;
+        previewWrapper.style.display = "flex";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    scanBtn.addEventListener("click", async () => {
+      if (!currentImageFile) return;
+
+      scanBtn.disabled = true;
+      parseBtn.disabled = true;
+      setStatus("Running OCR on image… this is all in your browser.");
+      setSummary("");
+
+      try {
+        const imageDataUrl = previewImage.src;
+        const { data: { text } } = await Tesseract.recognize(imageDataUrl, "eng", {
+          logger: m => {
+            if (m.status === "recognizing text") {
+              setStatus(`Scanning… ${Math.round(m.progress * 100)}%`);
+            }
+          }
+        });
+
+        rawTextArea.value = text.trim();
+        setStatus("OCR complete. Review/adjust text, then click “Re-parse text ➜ items”.", true);
+        parseBtn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        setStatus("Error during OCR. Check console for details.");
+      } finally {
+        scanBtn.disabled = false;
+      }
+    });
+
+    parseBtn.addEventListener("click", () => {
+      const text = rawTextArea.value || "";
+      if (!text.trim()) {
+        setStatus("No text to parse. Try scanning again.", true);
+        return;
+      }
+
+      setStatus("Parsing lines → items…");
+      currentItems = parseItemsFromText(text);
+      renderItemsTable(currentItems);
+
+      if (!currentItems.length) {
+        setStatus("No items with prices detected. You can tweak the OCR text or parsing rules.", true);
+      } else {
+        setStatus("Items parsed. Adjust categories as needed or export.", true);
+      }
+    });
+
+    exportJsonBtn.addEventListener("click", () => {
+      if (!currentItems.length) return;
+      exportJson();
+    });
+
+    exportCsvBtn.addEventListener("click", () => {
+      if (!currentItems.length) return;
+      exportCsv();
+    });
+  </script>
+</body>
+</html>
